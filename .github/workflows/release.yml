@@ -14,11 +14,11 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: pip install pywebview pyinstaller
+      - run: pip install pyinstaller
       - name: Empacotar YooseeViewer
         run: |
-          python -m PyInstaller --clean --noconfirm --onedir --noconsole --collect-all pythonnet --collect-all clr_loader --collect-all webview --add-data "ui;ui" --name "YooseeViewer" main.py
-          Compress-Archive -Path "dist/YooseeViewer/*" -DestinationPath "YooseeViewer_Windows.zip"
+          python -m PyInstaller --clean --noconfirm --onefile --noconsole --add-data "ui;ui" --name "YooseeViewer" main.py
+          Compress-Archive -Path "dist/YooseeViewer.exe" -DestinationPath "YooseeViewer_Windows.zip"
       - name: Publicar Release
         if: startsWith(github.ref, 'refs/tags/')
         uses: softprops/action-gh-release@v2

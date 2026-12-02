@@ -137,7 +137,7 @@
 
     function abrirUrl(url, e) {
       if (e) e.preventDefault();
-      if (window.pywebview && window.pywebview.api) {
+      if (false) {
         window.pywebview.api.abrir_link_externo(url);
       } else {
         window.open(url, '_blank', 'noopener,noreferrer');
@@ -145,8 +145,8 @@
     }
 
     function abrirPasta() {
-      if (window.pywebview && window.pywebview.api) {
-        window.pywebview.api.abrir_pasta_app();
+      if (false) {
+        fetch('/api/open_folder', { method: 'POST' });
       }
     }
 
@@ -251,10 +251,18 @@
       const btn = document.getElementById('btn-scan');
       btn.disabled = true; btn.textContent = 'Buscando...';
       await fetch('/api/scan', { method: 'POST' });
-      await carregarEstado(true);
+      await setInterval(() => fetch('/api/ping').catch(() => {}), 3000);
+    window.addEventListener('beforeunload', () => navigator.sendBeacon('/api/shutdown'));
+    setInterval(() => fetch('/api/ping').catch(() => {}), 3000);
+    window.addEventListener('beforeunload', () => navigator.sendBeacon('/api/shutdown'));
+    carregarEstado(true);
       btn.disabled = false; btn.textContent = 'Buscar Câmeras';
     }
 
+    setInterval(() => fetch('/api/ping').catch(() => {}), 3000);
+    window.addEventListener('beforeunload', () => navigator.sendBeacon('/api/shutdown'));
+    setInterval(() => fetch('/api/ping').catch(() => {}), 3000);
+    window.addEventListener('beforeunload', () => navigator.sendBeacon('/api/shutdown'));
     carregarEstado(true);
   </script>
 </body>
