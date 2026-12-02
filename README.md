@@ -5,6 +5,7 @@ Visualizador leve e portátil para câmeras IP **Yoosee** na rede local (Windows
 ## Como baixar e usar (Windows)
 1. Acesse **[Releases](../../releases)** e baixe **`YooseeViewer_Windows.zip`**.
 2. **Extraia toda a pasta** do `.zip` e execute **`YooseeViewer.exe`**.
+3. Na primeira abertura, siga o aviso na tela para baixar o **`go2rtc_win64.exe`** oficial e colocá-lo na mesma pasta do `YooseeViewer.exe`.
 
 ## Como preparar a câmera (no celular)
 1. No app **Yoosee**, acesse **Configurações → Configurações de Gravação (NVR)**.

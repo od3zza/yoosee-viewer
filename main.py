@@ -1,6 +1,6 @@
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-import json, os, threading, webbrowser, webview
-from core.config import VERSAO_APP, caminho_recurso, carregar_dados, salvar_dados
+import json, os, subprocess, threading, webbrowser, webview
+from core.config import VERSAO_APP, caminho_recurso, carregar_dados, pasta_base, salvar_dados
 from core.scanner import escanear_rede_local
 from core.stream_engine import StreamEngine, obter_porta_livre
 
@@ -8,6 +8,9 @@ DADOS = carregar_dados()
 ENGINE = StreamEngine()
 
 def sincronizar_streams():
+    if not ENGINE.esta_instalado():
+        return
+    ENGINE.iniciar()
     senha_global = DADOS.get("senha_global", "")
     for ip, cam in DADOS["cameras"].items():
         if cam.get("online"):
@@ -38,10 +41,19 @@ class AppHandler(BaseHTTPRequestHandler):
             with open(caminho_recurso(os.path.join("ui", "index.html")), "rb") as f:
                 self.wfile.write(f.read())
         elif self.path == "/api/state":
+            pronto = ENGINE.esta_instalado()
+            if pronto and not ENGINE.processo:
+                sincronizar_streams()
             self.send_response(200)
             self.send_header("Content-Type", "application/json")
             self.end_headers()
-            self.wfile.write(json.dumps({"versao": VERSAO_APP, "go2rtc_port": ENGINE.porta, "dados": DADOS}).encode("utf-8"))
+            payload = {
+                "versao": VERSAO_APP,
+                "go2rtc_port": ENGINE.porta,
+                "go2rtc_pronto": pronto,
+                "dados": DADOS,
+            }
+            self.wfile.write(json.dumps(payload).encode("utf-8"))
         else:
             self.send_response(404)
             self.end_headers()
@@ -77,6 +89,13 @@ class AppHandler(BaseHTTPRequestHandler):
 class WindowApi:
     def abrir_link_externo(self, url):
         webbrowser.open(url)
+
+    def abrir_pasta_app(self):
+        pasta = pasta_base()
+        if os.name == "nt":
+            os.startfile(pasta)
+        else:
+            subprocess.Popen(["xdg-open", pasta])
 
 def main():
     ENGINE.iniciar()

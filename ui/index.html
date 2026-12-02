@@ -19,6 +19,9 @@
   button:disabled { opacity: 0.6; cursor: wait; }
   .btn-sec { background: #1f242d; border: 1px solid #303642; color: #d1d5db; }
   .btn-sec:hover { background: #2a303c; }
+  .alert-go2rtc { background: #271c0c; border: 1px solid #92400e; color: #fde68a; padding: 14px 16px; border-radius: 8px; margin-bottom: 16px; display: none; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; font-size: 0.88rem; }
+  .alert-go2rtc strong { color: #fff; }
+  .alert-btns { display: flex; gap: 8px; flex-wrap: wrap; }
   .selector-bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; background: #151921; border: 1px solid #242a35; padding: 12px 14px; border-radius: 8px; margin-bottom: 18px; }
   .cam-chip { display: inline-flex; align-items: center; gap: 8px; background: #1e232e; border: 1px solid #2f3644; padding: 6px 12px; border-radius: 20px; cursor: pointer; font-size: 0.86rem; user-select: none; }
   .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
@@ -61,13 +64,25 @@
         <button id="btn-scan" onclick="reescanear()">Buscar Câmeras</button>
       </div>
     </header>
+
+    <div class="alert-go2rtc" id="banner-go2rtc">
+      <div>
+        <strong>Motor de vídeo ausente:</strong> baixe o <code>go2rtc_win64.exe</code> e coloque na mesma pasta deste programa para exibir o vídeo.
+      </div>
+      <div class="alert-btns">
+        <button onclick="abrirUrl('https://github.com/AlexxIT/go2rtc/releases/latest/download/go2rtc_win64.exe')">1. Baixar go2rtc_win64.exe</button>
+        <button class="btn-sec" onclick="abrirPasta()">2. Abrir pasta do programa</button>
+        <button class="btn-sec" onclick="carregarEstado(true)">3. Já coloquei na pasta</button>
+      </div>
+    </div>
+
     <div class="selector-bar" id="selector-bar">Carregando câmeras...</div>
     <div id="grid" class="grid"></div>
   </main>
 
   <footer>
     <span>Monitoramento local RTSP / NVR</span>
-    <span>por <a href="https://github.com/od3zza" onclick="abrirGithub(event)">@od3zza</a></span>
+    <span>por <a href="https://github.com/od3zza" onclick="abrirUrl('https://github.com/od3zza', event)">@od3zza</a></span>
   </footer>
 
   <dialog id="modal-senha">
@@ -120,13 +135,18 @@
     let GO2RTC_PORT = 1984;
     let DADOS_ATUAIS = { senha_global: '', cameras: {} };
 
-    function abrirGithub(e) {
-      e.preventDefault();
-      const url = 'https://github.com/od3zza';
+    function abrirUrl(url, e) {
+      if (e) e.preventDefault();
       if (window.pywebview && window.pywebview.api) {
         window.pywebview.api.abrir_link_externo(url);
       } else {
         window.open(url, '_blank', 'noopener,noreferrer');
+      }
+    }
+
+    function abrirPasta() {
+      if (window.pywebview && window.pywebview.api) {
+        window.pywebview.api.abrir_pasta_app();
       }
     }
 
@@ -138,6 +158,9 @@
         GO2RTC_PORT = payload.go2rtc_port;
         DADOS_ATUAIS = payload.dados;
         if (payload.versao) document.getElementById('app-version').textContent = payload.versao;
+
+        const banner = document.getElementById('banner-go2rtc');
+        banner.style.display = payload.go2rtc_pronto ? 'none' : 'flex';
 
         const lista = Object.values(DADOS_ATUAIS.cameras || {});
         if (!lista.length) {
@@ -160,6 +183,11 @@
         const grid = document.getElementById('grid');
         if (!visiveis.length) {
           grid.innerHTML = '<div class="empty">Marque ao menos uma câmera na barra acima para visualizar.</div>';
+          return;
+        }
+
+        if (!payload.go2rtc_pronto) {
+          grid.innerHTML = '<div class="empty">Câmeras detectadas na rede! Baixe o <strong>go2rtc_win64.exe</strong> no aviso amarelo acima e coloque na pasta do programa para liberar a imagem.</div>';
           return;
         }
 
