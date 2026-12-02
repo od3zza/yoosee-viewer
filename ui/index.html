@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Yoosee Viewer</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body { background: #0d1015; color: #e5e7eb; font-family: system-ui, -apple-system, sans-serif; padding: 18px; display: flex; flex-direction: column; }
+  main { flex: 1; }
+  header { display: flex; flex-wrap: wrap; gap: 12px; justify-content: space-between; align-items: center; padding-bottom: 14px; margin-bottom: 16px; border-bottom: 1px solid #1f242d; }
+  .brand { display: flex; align-items: center; gap: 10px; }
+  .brand h1 { font-size: 1.25rem; font-weight: 600; }
+  .badge { background: #1e293b; color: #38bdf8; font-size: 0.75rem; padding: 3px 8px; border-radius: 12px; border: 1px solid #334155; }
+  .actions { display: flex; gap: 8px; flex-wrap: wrap; }
+  button { background: #2563eb; color: #fff; border: none; padding: 8px 14px; border-radius: 6px; cursor: pointer; font-weight: 500; font-size: 0.86rem; }
+  button:hover { background: #1d4ed8; }
+  button:disabled { opacity: 0.6; cursor: wait; }
+  .btn-sec { background: #1f242d; border: 1px solid #303642; color: #d1d5db; }
+  .btn-sec:hover { background: #2a303c; }
+  .selector-bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; background: #151921; border: 1px solid #242a35; padding: 12px 14px; border-radius: 8px; margin-bottom: 18px; }
+  .cam-chip { display: inline-flex; align-items: center; gap: 8px; background: #1e232e; border: 1px solid #2f3644; padding: 6px 12px; border-radius: 20px; cursor: pointer; font-size: 0.86rem; user-select: none; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+  .dot-on { background: #22c55e; }
+  .dot-off { background: #6b7280; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(440px, 1fr)); gap: 16px; }
+  .card { background: #151921; border: 1px solid #242a35; border-radius: 8px; overflow: hidden; }
+  .card-top { display: flex; justify-content: space-between; align-items: center; padding: 8px 14px; background: #1b202a; gap: 8px; }
+  .nome-edit { background: transparent; border: 1px solid transparent; color: #fff; font-weight: 600; font-size: 0.9rem; padding: 2px 6px; border-radius: 4px; width: 165px; }
+  .nome-edit:focus { background: #0d1015; border-color: #3b82f6; outline: none; }
+  .card-meta { display: flex; align-items: center; gap: 8px; font-size: 0.78rem; color: #9ca3af; }
+  .btn-mini { padding: 4px 9px; font-size: 0.75rem; background: #262c38; border: 1px solid #374151; }
+  .btn-mini.has-pass { border-color: #2563eb; color: #93c5fd; }
+  .video-wrap { position: relative; width: 100%; aspect-ratio: 16 / 9; background: #000; }
+  iframe { width: 100%; height: 100%; border: none; display: block; }
+  .empty { text-align: center; padding: 60px 20px; color: #9ca3af; border: 1px dashed #2e3440; border-radius: 8px; line-height: 1.6; }
+  footer { margin-top: 28px; padding-top: 12px; border-top: 1px solid #1f242d; display: flex; justify-content: space-between; align-items: center; font-size: 0.8rem; color: #6b7280; }
+  footer a { color: #9ca3af; text-decoration: none; font-weight: 500; }
+  footer a:hover { color: #38bdf8; text-decoration: underline; }
+  dialog { background: #151921; color: #e5e7eb; border: 1px solid #303642; border-radius: 10px; padding: 22px; max-width: 440px; width: 92%; margin: auto; }
+  dialog::backdrop { background: rgba(0, 0, 0, 0.7); }
+  dialog h2 { font-size: 1.1rem; margin-bottom: 10px; }
+  dialog p, dialog li { font-size: 0.88rem; color: #9ca3af; line-height: 1.5; margin-bottom: 8px; }
+  dialog ol { padding-left: 18px; margin-bottom: 14px; }
+  .field { display: flex; flex-direction: column; gap: 6px; margin: 12px 0; }
+  .field input, .field select { background: #0d1015; border: 1px solid #303642; color: #fff; padding: 8px 10px; border-radius: 6px; font-size: 0.9rem; }
+  .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+</style>
+</head>
+<body>
+  <main>
+    <header>
+      <div class="brand">
+        <h1>Yoosee Viewer</h1>
+        <span class="badge" id="app-version">v0.1</span>
+      </div>
+      <div class="actions">
+        <button class="btn-sec" onclick="abrirSenhaGlobal()">Senha Padrão</button>
+        <button class="btn-sec" onclick="document.getElementById('modal-ajuda').showModal()">Como ativar na câmera</button>
+        <button id="btn-scan" onclick="reescanear()">Buscar Câmeras</button>
+      </div>
+    </header>
+    <div class="selector-bar" id="selector-bar">Carregando câmeras...</div>
+    <div id="grid" class="grid"></div>
+  </main>
+
+  <footer>
+    <span>Monitoramento local RTSP / NVR</span>
+    <span>por <a href="https://github.com/od3zza" onclick="abrirGithub(event)">@od3zza</a></span>
+  </footer>
+
+  <dialog id="modal-senha">
+    <h2>Senha Padrão (NVR / RTSP)</h2>
+    <p>Usada automaticamente nas câmeras sem senha individual configurada.</p>
+    <div class="field">
+      <label for="input-senha-global">Senha NVR:</label>
+      <input type="password" id="input-senha-global" placeholder="Senha definida no app Yoosee">
+    </div>
+    <div class="modal-actions">
+      <button class="btn-sec" onclick="document.getElementById('modal-senha').close()">Cancelar</button>
+      <button onclick="salvarSenhaGlobal()">Salvar e Conectar</button>
+    </div>
+  </dialog>
+
+  <dialog id="modal-cam">
+    <h2 id="modal-cam-titulo">Configurar Câmera</h2>
+    <input type="hidden" id="edit-cam-ip">
+    <div class="field">
+      <label for="edit-cam-senha">Senha desta câmera (vazio = usar senha padrão):</label>
+      <input type="password" id="edit-cam-senha" placeholder="Senha NVR individual">
+    </div>
+    <div class="field">
+      <label for="edit-cam-canal">Qualidade / Canal:</label>
+      <select id="edit-cam-canal">
+        <option value="/onvif1">Alta Definição (/onvif1)</option>
+        <option value="/onvif2">Alternativo / SD (/onvif2)</option>
+      </select>
+    </div>
+    <div class="modal-actions">
+      <button class="btn-sec" onclick="document.getElementById('modal-cam').close()">Cancelar</button>
+      <button onclick="salvarConfigCam()">Aplicar</button>
+    </div>
+  </dialog>
+
+  <dialog id="modal-ajuda">
+    <h2>Como preparar sua câmera Yoosee</h2>
+    <ol>
+      <li>Abra o aplicativo <strong>Yoosee</strong> no celular e entre nas <strong>Configurações</strong> da câmera.</li>
+      <li>Toque em <strong>Configurações de Gravação</strong> (ou <em>Configurações NVR</em>).</li>
+      <li>Ative a chave <strong>RTSP / NVR</strong> e crie uma senha.</li>
+      <li>No <strong>Yoosee Viewer</strong>, informe a senha em <strong>Senha Padrão</strong> ou em <strong>Senha / Canal</strong> de cada câmera.</li>
+    </ol>
+    <div class="modal-actions">
+      <button onclick="document.getElementById('modal-ajuda').close()">Entendi</button>
+    </div>
+  </dialog>
+
+  <script>
+    let GO2RTC_PORT = 1984;
+    let DADOS_ATUAIS = { senha_global: '', cameras: {} };
+
+    function abrirGithub(e) {
+      e.preventDefault();
+      const url = 'https://github.com/od3zza';
+      if (window.pywebview && window.pywebview.api) {
+        window.pywebview.api.abrir_link_externo(url);
+      } else {
+        window.open(url, '_blank', 'noopener,noreferrer');
+      }
+    }
+
+    async function carregarEstado(reconstruirGrid = true) {
+      const bar = document.getElementById('selector-bar');
+      try {
+        const res = await fetch('/api/state');
+        const payload = await res.json();
+        GO2RTC_PORT = payload.go2rtc_port;
+        DADOS_ATUAIS = payload.dados;
+        if (payload.versao) document.getElementById('app-version').textContent = payload.versao;
+
+        const lista = Object.values(DADOS_ATUAIS.cameras || {});
+        if (!lista.length) {
+          bar.innerHTML = 'Nenhuma câmera Yoosee encontrada na rede local.';
+          document.getElementById('grid').innerHTML = '<div class="empty">Nenhuma câmera detectada.<br>Verifique se o PC está na mesma rede das câmeras e clique em <strong>Buscar Câmeras</strong>.</div>';
+          return;
+        }
+
+        bar.innerHTML = '<span style="color:#9ca3af;font-size:0.84rem;">Exibir:</span>' + lista.map(c => `
+          <label class="cam-chip">
+            <input type="checkbox" ${c.visivel ? 'checked' : ''} onchange="apiPost('/api/toggle', {ip:'${c.ip}', visivel:this.checked}, true)">
+            <span class="dot ${c.online ? 'dot-on' : 'dot-off'}"></span>
+            <span>${c.nome}</span>
+          </label>
+        `).join('');
+
+        if (!reconstruirGrid) return;
+
+        const visiveis = lista.filter(c => c.visivel);
+        const grid = document.getElementById('grid');
+        if (!visiveis.length) {
+          grid.innerHTML = '<div class="empty">Marque ao menos uma câmera na barra acima para visualizar.</div>';
+          return;
+        }
+
+        if (!DADOS_ATUAIS.senha_global && visiveis.every(c => !c.senha)) abrirSenhaGlobal();
+
+        grid.innerHTML = visiveis.map(c => `
+          <div class="card">
+            <div class="card-top">
+              <input class="nome-edit" value="${c.nome}" onchange="apiPost('/api/rename', {ip:'${c.ip}', nome:this.value}, false)" title="Clique para renomear">
+              <div class="card-meta">
+                <span>${c.ip}</span>
+                <button class="btn-mini ${c.senha ? 'has-pass' : ''}" onclick="abrirConfigCam('${c.ip}')">
+                  ${c.senha ? 'Senha própria' : 'Senha / Canal'}
+                </button>
+              </div>
+            </div>
+            <div class="video-wrap">
+              <iframe src="http://127.0.0.1:${GO2RTC_PORT}/stream.html?src=${c.id}&mode=mse,webrtc,mjpeg" allow="autoplay; fullscreen"></iframe>
+            </div>
+          </div>
+        `).join('');
+      } catch (e) {
+        bar.innerHTML = 'Erro ao carregar estado: ' + e.message;
+      }
+    }
+
+    async function apiPost(url, body, reloadGrid) {
+      await fetch(url, { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body) });
+      carregarEstado(reloadGrid);
+    }
+
+    function abrirSenhaGlobal() {
+      document.getElementById('input-senha-global').value = DADOS_ATUAIS.senha_global || '';
+      document.getElementById('modal-senha').showModal();
+    }
+
+    async function salvarSenhaGlobal() {
+      const senha = document.getElementById('input-senha-global').value;
+      document.getElementById('modal-senha').close();
+      await apiPost('/api/password', { senha }, true);
+    }
+
+    function abrirConfigCam(ip) {
+      const cam = DADOS_ATUAIS.cameras[ip];
+      document.getElementById('modal-cam-titulo').textContent = 'Configurar ' + cam.nome + ' (' + ip + ')';
+      document.getElementById('edit-cam-ip').value = ip;
+      document.getElementById('edit-cam-senha').value = cam.senha || '';
+      document.getElementById('edit-cam-canal').value = cam.caminho || '/onvif1';
+      document.getElementById('modal-cam').showModal();
+    }
+
+    async function salvarConfigCam() {
+      const ip = document.getElementById('edit-cam-ip').value;
+      const senha = document.getElementById('edit-cam-senha').value;
+      const caminho = document.getElementById('edit-cam-canal').value;
+      document.getElementById('modal-cam').close();
+      await apiPost('/api/cam_config', { ip, senha, caminho }, true);
+    }
+
+    async function reescanear() {
+      const btn = document.getElementById('btn-scan');
+      btn.disabled = true; btn.textContent = 'Buscando...';
+      await fetch('/api/scan', { method: 'POST' });
+      await carregarEstado(true);
+      btn.disabled = false; btn.textContent = 'Buscar Câmeras';
+    }
+
+    carregarEstado(true);
+  </script>
+</body>
+</html>

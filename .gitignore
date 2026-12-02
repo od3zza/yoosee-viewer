@@ -1,0 +1,7 @@
+__pycache__/
+*.py[cod]
+build/
+dist/
+*.spec
+yoosee_viewer_config.json
+go2rtc_win64.exe
